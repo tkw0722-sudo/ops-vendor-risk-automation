@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ops-vendor-risk-automation"
+version = "0.1.0"
+description = "Deterministic vendor risk scoring, LLM-assisted operational triage, HITL governance gates, and automated executive reporting on synthetic data."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Kelvin Tong (Tong Kai Wing)" }]
+dependencies = []
+
+[project.scripts]
+vendor-risk-ops = "vendor_risk_ops.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
