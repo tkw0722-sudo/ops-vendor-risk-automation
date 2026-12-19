@@ -35,6 +35,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="mock",
         help="LLM triage provider (default: offline deterministic mock).",
     )
+    run_cmd.add_argument(
+        "--baseline-report",
+        type=Path,
+        default=None,
+        help="Optional prior-period report JSON to detect risk score degradation (>= +10 pts).",
+    )
     return parser
 
 
@@ -47,6 +53,7 @@ def main(argv: list[str] | None = None) -> int:
             input_path=args.input,
             out_dir=args.out_dir,
             provider_name=args.provider,
+            baseline_report=args.baseline_report,
         )
         print(json.dumps(summary, indent=2))
         return 0

@@ -9,14 +9,17 @@ from pathlib import Path
 from .models import AuditEvent, EscalationDecision, RiskAssessment, TriageSummary
 
 CONFIDENCE_THRESHOLD = 0.80
+DEGRADATION_ALERT_DELTA = 10.0
 
 
 def build_escalation_decision(
     assessment: RiskAssessment,
     triage: TriageSummary,
     confidence_threshold: float = CONFIDENCE_THRESHOLD,
+    score_delta: float | None = None,
+    degradation_threshold: float = DEGRADATION_ALERT_DELTA,
 ) -> EscalationDecision:
-    """Route vendors requiring human sign-off based on risk tier, overrides, and confidence."""
+    """Route vendors requiring human sign-off based on risk tier, overrides, confidence, and drift."""
     reasons: list[str] = []
 
     if assessment.risk_tier == "CRITICAL":
@@ -34,6 +37,9 @@ def build_escalation_decision(
 
     if any(flag.startswith("PROVIDER_FALLBACK") for flag in triage.uncertainty_flags):
         reasons.append("LLM_PROVIDER_FALLBACK_TRIGGERED")
+
+    if score_delta is not None and score_delta >= degradation_threshold:
+        reasons.append(f"RISK_DEGRADATION_ALERT:+{score_delta:.1f}")
 
     requires_review = bool(reasons)
 

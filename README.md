@@ -15,8 +15,8 @@ In commercial and operations management, vendor risk reviews often break down in
 This project demonstrates a pragmatic **AI Operations architecture** that separates **deterministic governance rules** from **LLM-assisted operational triage**:
 - **Deterministic 4-Pillar Scoring Engine** (`scoring.py`): Computes transparent `0–100` scores across SLA Reliability (`35%`), Compliance & Security Hygiene (`30%`), Commercial Concentration (`20%`), and Responsiveness (`15%`), plus non-overridable governance hard-overrides (e.g., missing compliance certification + unsigned DPA always forces `CRITICAL`).
 - **Pluggable LLM Triage Layer** (`llm_triage.py`): Uses a deterministic offline `MockLLMProvider` by default (zero keys needed for reproduction & CI), with an optional `OpenAICompatibleProvider` that reads `LLM_API_KEY` strictly from environment variables and safely falls back on error.
-- **Human-in-the-Loop (HITL) Governance Gate** (`governance.py`): Automatically routes `CRITICAL`/`HIGH` vendors, hard-override triggers, or low-confidence AI summaries (`confidence < 0.80`) into prioritized review queues (`P1`/`P2`/`P3`) with explicit SLA windows and an immutable `audit_trail.jsonl`.
-- **Automated Executive Reporting** (`reporter.py`): Generates a management-ready Markdown brief and structured JSON output in a single command.
+- **Human-in-the-Loop (HITL) Governance Gate** (`governance.py`): Automatically routes `CRITICAL`/`HIGH` vendors, hard-override triggers, low-confidence AI summaries (`confidence < 0.80`), or **period-over-period risk score degradation (`>= +10.0` pts)** into prioritized review queues (`P1`/`P2`/`P3`) with explicit SLA windows and an immutable `audit_trail.jsonl`.
+- **Automated Executive & BI Reporting** (`reporter.py`): Generates a management-ready Markdown brief, structured JSON report, and flat spreadsheet/BI-ready CSV summary (`vendor_risk_summary.csv`) in a single command.
 
 ## Architecture
 
@@ -24,28 +24,31 @@ This project demonstrates a pragmatic **AI Operations architecture** that separa
 flowchart LR
     A["Synthetic Vendor Data (JSON)"] --> B["4-Pillar Deterministic Scorer + Hard Overrides"]
     B --> C["Pluggable LLM Triage (Mock default / Optional Env API)"]
-    B --> D["HITL Escalation Gate (Tier + Confidence + Overrides)"]
+    P["Optional Prior-Period Baseline Snapshot"] --> D["HITL Escalation Gate (Tier + Confidence + Overrides + Drift >= +10 pts)"]
+    B --> D
     C --> D
     D --> E["Executive Markdown Brief"]
-    D --> F["Structured JSON Report"]
+    D --> F["Structured JSON + BI CSV Summary"]
     D --> G["Immutable JSONL Audit Trail"]
 ```
 
 ## Quick Start (Zero Dependencies, Python 3.10+)
 
 ```bash
-# Run end-to-end on the bundled 8 synthetic vendors (offline mock mode)
+# Run end-to-end with period-over-period risk drift detection (offline mock mode)
 PYTHONPATH=src python3 -m vendor_risk_ops run \
   --input data/synthetic_vendors.json \
+  --baseline-report data/synthetic_baseline_report.json \
   --out-dir outputs \
   --provider mock
 
-# Run the test suite
+# Run the full test suite
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
 Generated artifacts in `outputs/`:
-- `outputs/vendor_risk_report.md` — Executive summary, HITL escalation queue, portfolio risk matrix, and vendor-by-vendor action briefs.
+- `outputs/vendor_risk_report.md` — Executive summary, HITL escalation queue, period-over-period risk drift alerts, portfolio risk matrix, and vendor-by-vendor action briefs.
+- `outputs/vendor_risk_summary.csv` — Flat spreadsheet / Power BI / Excel-ready vendor table with pillar scores, prior scores, deltas, and HITL routing flags.
 - `outputs/vendor_risk_report.json` — Machine-readable full assessment payload.
 - `outputs/audit_trail.jsonl` — Line-delimited governance audit log for every evaluated vendor.
 

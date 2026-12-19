@@ -1,0 +1,14 @@
+{
+  "dataset_notice": "100% synthetic previous-quarter risk score snapshot for period-over-period drift alerting demos.",
+  "snapshot_period": "2026-Q3-synthetic",
+  "scores": {
+    "VND-1001": 14.5,
+    "VND-1002": 48.0,
+    "VND-1003": 3.0,
+    "VND-1004": 82.0,
+    "VND-1005": 9.2,
+    "VND-1006": 26.5,
+    "VND-1007": 55.0,
+    "VND-1008": 3.5
+  }
+}
